@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1538">
+<title>High Ground</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231b1538'/><circle cx='50' cy='50' r='27' fill='none' stroke='%23a6f07a' stroke-width='13'/></svg>">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1538; overscroll-behavior: none; font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  [hidden] { display: none !important; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  body.playing canvas#c { cursor: none; }
+  button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 3px; }
+  #hud { position: fixed; inset: 0 0 auto; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; text-shadow: 0 2px 6px #0008; font-variant-numeric: tabular-nums; }
+  #score { font-size: clamp(26px, 5vw, 38px); font-weight: 900; line-height: 1; } #mult { color: #a6f07a; font-weight: 900; font-size: 24px; margin-left: 8px; }
+  .sub { font-size: 15px; font-weight: 700; margin-top: 5px; } .sub span + span { margin-left: 12px; }
+  #pause { pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; border: 0; background: #1b153899; font-weight: 900; font-size: 15px; letter-spacing: 1px; }
+  #hot { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 78px; height: 78px; border-radius: 50%; border: 0; padding: 0; font-weight: 900; font-size: 13px; touch-action: none; background: radial-gradient(circle, #1b1538 0 61%, #0000 62%), conic-gradient(#a6f07a var(--c, 0%), #ffffff40 0); opacity: .82; }
+  #hot.ready { opacity: 1; background: radial-gradient(circle, #a6f07a 0 61%, #0000 62%), #fff; color: #14321c; animation: throb .8s infinite alternate; }
+  @keyframes throb { to { transform: scale(1.09); } }
+  #banner { position: fixed; left: 50%; top: 24%; width: min(560px, 90vw); transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; text-shadow: 0 3px 14px #000a; }
+  #banner b { display: block; font-size: clamp(32px, 7vw, 56px); font-weight: 900; line-height: 1.05; } #banner span { display: block; font-size: 18px; font-weight: 600; margin-top: 8px; }
+  #banner.go { animation: banner 3.6s both; } @keyframes banner { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+  .screen { position: fixed; inset: 0; overflow: auto; display: flex; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); text-align: center; }
+  .screen > div { margin: auto; width: min(680px, 100%); } #title > div { margin-top: 5vh; }
+  #title footer { position: absolute; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); } #title footer p { margin: 2px auto; }
+  @media (min-width: 700px) { #title h1 { white-space: nowrap; font-size: min(124px, 20vh); } }
+  .dim { background: #140e2ecc; }
+  h1 { font-size: clamp(58px, 15vw, 124px); font-weight: 900; letter-spacing: -.045em; line-height: .86; margin: 0 0 14px; text-shadow: 0 5px 0 #1b1538, 0 14px 34px #0008; }
+  h2 { font-size: clamp(30px, 7vw, 46px); font-weight: 900; letter-spacing: -.02em; line-height: 1.05; margin: 0 0 8px; }
+  p { font-size: 17px; font-weight: 600; line-height: 1.4; margin: 6px auto; max-width: 32em; } #title p { text-shadow: 0 2px 8px #000b; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 20px 0; }
+  .btn { min-height: 54px; padding: 0 26px; border-radius: 27px; border: 0; background: #ffffff2b; font-weight: 800; font-size: 18px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); } .btn.main { background: #a6f07a; color: #14321c; } .btn:active { transform: translateY(2px); }
+  #spirit { width: 128px; height: 140px; } #upBonus { color: #ffd34d; }
+  #picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .pick { background: #2d2554; border: 0; border-radius: 18px; padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; } .pick:hover { background: #3d3370; }
+  .pick i { font-style: normal; font-size: 30px; color: #a6f07a; line-height: 1; } .pick b { font-size: 18px; } .pick span { font-size: 15px; line-height: 1.3; } .pick em { font-style: normal; font-size: 12px; color: #ffd34d; margin-top: auto; }
+  .ver { font-size: 12px; opacity: .75; }
+  @media (max-width: 560px) { #picks { grid-template-columns: 1fr; gap: 9px; } .pick { display: grid; grid-template-columns: 42px 1fr auto; text-align: left; column-gap: 8px; padding: 12px 14px; } .pick i { grid-row: 1 / 3; } .pick span { grid-column: 2 / 4; } .pick em { grid-column: 3; grid-row: 1; margin: 0; } }
+  @media (max-height: 480px) { #best { display: none; } #hot { width: 52px; height: 52px; font-size: 9px; bottom: max(2px, calc(env(safe-area-inset-bottom) - 14px)); } h1 { font-size: 56px; margin-bottom: 6px; } #title > div { margin-top: 0; } .row { margin: 10px 0; } .btn { min-height: 46px; } #spirit { width: 64px; height: 70px; } #picks { margin-top: 8px; } .pick { padding: 9px; } p { font-size: 15px; margin: 3px auto; } h2 { font-size: 26px; margin-bottom: 2px; } }
+  @media (prefers-reduced-motion: reduce) { #hot.ready { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden><div><div><span id="score">0</span><span id="mult"></span></div><div class="sub"><span id="lvl"></span><span>Plants <span id="left"></span></span></div></div><button id="pause" aria-label="Pause">II</button></div>
+<button id="hot" hidden>HOTBOX</button>
+<div id="banner" role="status"></div>
+<div class="screen" id="title"><div><h1>High Ground</h1><p>One van. Ten plants. The entire Fun Police.</p><div class="row"><button class="btn main" id="play">Defend the field</button><button class="btn" id="cont" hidden></button><button class="btn" id="mute">Sound on</button></div><p id="how"></p><p id="best"></p></div><footer><p id="for"></p><p class="ver">v261225-0806</p></footer></div>
+<div class="screen dim" id="upgrade" hidden><div><canvas id="spirit" width="256" height="280"></canvas><h2 id="upTitle"></h2><p id="upBonus"></p><p id="upLine"></p><div id="picks"></div></div></div>
+<div class="screen dim" id="lose" hidden><div><h2>You have lost the game</h2><p id="loseLine"></p><p id="loseScore"></p><div class="row"><button class="btn main" id="retry">Replant and try again</button><button class="btn" id="quit">Title</button></div></div></div>
+<div class="screen dim" id="paused" hidden><div><h2>Paused</h2><p>Take your time. It is that sort of game.</p><div class="row"><button class="btn main" id="resume">Carry on</button><button class="btn" id="quit2">Title</button></div></div></div>
+<div class="screen dim" id="end" hidden><div><h2 id="endTo"></h2><p id="endMsg"></p><p id="endFrom"></p><p id="endScore"></p><div class="row"><button class="btn main" id="more">Go again, harder</button><button class="btn" id="again">Title</button></div></div></div>
+<script type="importmap">{"imports":{"./js/audio.js":"./js/audio.js?v=261225-0806","./js/content.js":"./js/content.js?v=261225-0806","./js/draw.js":"./js/draw.js?v=261225-0806","./js/sim.js":"./js/sim.js?v=261225-0806"}}</script>
+<script type="module" src="js/main.js?v=261225-0806"></script>
+<!-- Visitor counts (GoatCounter: no cookies, no personal data). It ignores file:// and localhost, so local copies and test runs aren't counted. -->
+<script data-goatcounter="https://lambsubstitute.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- Play time (GoatCounter events): one event per visit at 1, 5, 15 and 30 minutes, counting only time the tab is on screen. -->
+<script>
+(function () {
+    var GAME = 'high-ground', MARKS = [1, 5, 15, 30], played = 0, sent = 0;
+    var last = document.hidden ? null : Date.now();
+    function tick() {
+        var now = Date.now();
+        if (last !== null) played += now - last;
+        last = document.hidden ? null : now;
+        while (sent < MARKS.length && played >= MARKS[sent] * 60000) {
+            if (!(window.goatcounter && window.goatcounter.count)) return;
+            var m = MARKS[sent++];
+            window.goatcounter.count({ path: GAME + '-played-' + m + 'm', title: 'Played ' + m + ' min', event: true });
+        }
+    }
+    document.addEventListener('visibilitychange', tick);
+    setInterval(tick, 5000);
+})();
+</script>
+</body>
+</html>
