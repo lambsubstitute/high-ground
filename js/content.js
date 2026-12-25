@@ -1,7 +1,7 @@
 // Everything personal lives here. Change these and nothing else to make it theirs.
 export const FRIEND = {
   name: 'Dave',                     // shown on the title and ending; blank = "a very good friend"
-  from: '',                       // who it is from; blank = left off
+  from: 'Beef and Jen',                       // who it is from; blank = left off
   message: 'The field is safe, the kettle is on, and nobody got arrested. Merry Christmas.',
   look: { skin: '#e2a57e', hair: '#5a3825', beard: true, glasses: true, shirt: '#e4572e', hat: 'santa' }, // hat: 'santa' | 'bucket' | 'none'
 };

@@ -58,10 +58,11 @@ function startLevel() {
 }
 function record() { if (g.score > save.best) save.best = g.score; store(); }
 function levelDone() {
-  record(); mode = 'between'; audio.setIntensity(0); run.score = g.score;
+  record(); mode = 'between'; audio.setIntensity(0); run.score = g.score; const num = v => v.toLocaleString('en-GB');
+  for (const id of ['upBonus', 'endBonus']) $(id).replaceChildren(...[`${living(g)} plants saved: +${num(g.plantBonus)}`, `${g.accuracy}% accuracy: +${num(g.aimBonus)}`].map(s => { const e = document.createElement('span'); e.textContent = s; return e; }));
   if (run.level === LEVELS.length - 1) { save.won = true; save.run = null; store(); $('endScore').textContent = `Final score ${g.score.toLocaleString('en-GB')}`; mode = 'end'; show('end'); return; }
   run.level++; save.run = { ...run }; store();
-  $('upTitle').textContent = `${living(g)} of ${g.plants.length} plants safe`; $('upBonus').textContent = `Bonus ${g.bonus.toLocaleString('en-GB')}`; $('upLine').textContent = `“${pick(SPIRIT_LINES)}”`; const box = $('picks'); box.replaceChildren();
+  $('upTitle').textContent = `${living(g)} of ${g.plants.length} plants safe`; $('upLine').textContent = `“${pick(SPIRIT_LINES)}”`; const box = $('picks'); box.replaceChildren();
   for (const k of offer(run.up, rng(Math.random() * 1e9))) { const u = UPGRADES[k], b = document.createElement('button'), n = run.up[k] || 0; b.className = 'pick'; b.innerHTML = '<i></i><b></b><span></span><em></em>'; b.children[0].textContent = u.icon; b.children[1].textContent = u.name; b.children[2].textContent = u.text; b.children[3].textContent = '●'.repeat(n) + '○'.repeat(u.max - n); b.onclick = () => { if (clock < armed) return; audio.sfx('click'); run.up = { ...run.up, [k]: n + 1 }; startLevel(); }; box.append(b); }
   armed = clock + .5; show('upgrade');
 }

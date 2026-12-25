@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, spawn, hotbox, resize, viewSize, aimAt, living, offer, rng, groundY, centre, muzzle, multiplier, PLANTS } from '../js/sim.js';
+import { createGame, step, spawn, hotbox, resize, viewSize, aimAt, living, offer, accuracy, rng, groundY, centre, muzzle, multiplier, PLANTS } from '../js/sim.js';
 import { LEVELS, UPGRADES } from '../js/content.js';
 import { play } from './bot.js';
 const quiet = (o = {}) => { const g = createGame({ W: 1280, H: 720, ...o }); g.queue = [{ t: 1e9, kind: 'para' }]; return g; };
@@ -36,3 +36,14 @@ test('upgrades offered are different and never past their limit', () => { const 
 test('a decent player can win every level, on every screen shape', () => { for (const [W, H] of SHAPES) for (let l = 0; l < LEVELS.length; l++) assert.equal(play(l, { W, H, react: .5, wobble: 45, seed: 3 }).state, 'won', `level ${l + 1} at ${W}x${H}`); });
 test('doing nothing loses every level', () => { for (let l = 0; l < LEVELS.length; l++) assert.equal(play(l, { idle: true }).state, 'lost', `level ${l + 1}`); });
 test('levels always finish, even on a second lap', () => { for (let l = 0; l < LEVELS.length; l++) assert.notEqual(play(l, { loop: 2, up: { wide: 2, quick: 2, barrel: 2 } }).state, 'play'); });
+test('accuracy counts each shot once, however many rings it sends', () => {
+  const g = quiet({ up: { barrel: 2 } }); g.aim = -Math.PI / 2; g.firing = true; step(g, 1 / 60); g.firing = false;
+  assert.equal(g.fired, 1); assert.equal(g.shots.length, 3); assert.equal(accuracy(g), 0);
+  for (const s of g.shots) spawn(g, 'para', { x: s.x, y: s.y + 30, vy: 1 }); run(g, 2);
+  assert.equal(g.onTarget, 1); assert.equal(accuracy(g), 1);
+  g.foes = []; g.firing = true; step(g, 1 / 60); g.firing = false; assert.equal(accuracy(g), 1, 'a shot in the air is not a miss yet'); run(g, 2); assert.equal(accuracy(g), .5);
+});
+test('winning pays for plants and accuracy, and never firing pays no accuracy', () => {
+  const g = quiet(); g.queue = []; step(g, 1 / 60); assert.equal(g.state, 'won'); assert.equal(g.accuracy, 0); assert.equal(g.aimBonus, 0); assert.equal(g.score, 2500);
+  const w = play(0, { seed: 2 }); assert.ok(w.accuracy > 0 && w.accuracy <= 100); assert.equal(w.aimBonus, w.accuracy * 20); assert.equal(w.bonus, w.plantBonus + w.aimBonus);
+});

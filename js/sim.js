@@ -40,7 +40,7 @@ export function createGame({ W, H, level = 0, seed = 1, up = {}, score = 0, loop
     W, H, level, loop, L, R, queue, up: { ...up }, score, t: 0, state: 'play', endT: 0,
     plants: Array.from({ length: PLANTS }, (_, i) => ({ i, x: plantX(i, W), hp: 100, alive: true, held: null })),
     shots: [], foes: [], cans: [], crates: [], events: [], buffs: { triple: 0, big: 0, ice: 0 },
-    aim: -Math.PI / 2, firing: false, cd: 0, heat: 0, jam: 0, combo: 0, comboT: 0, best: 0, charge: 0, hits: 0, fired: 0, chilled: 0, id: 1,
+    aim: -Math.PI / 2, firing: false, cd: 0, heat: 0, jam: 0, combo: 0, comboT: 0, best: 0, charge: 0, hits: 0, fired: 0, onTarget: 0, chilled: 0, id: 1,
   };
 }
 // Deeper soil on an upright phone, so the Hotbox button sits below the plants.
@@ -137,11 +137,16 @@ export function hotbox(g) {
   return true;
 }
 
+// Share of shots that hit something, from 0 to 1. Shots still in the air at the end are not counted as misses.
+export function accuracy(g) {
+  const flying = new Set(g.shots.filter(s => !s.volley.hit).map(s => s.volley)).size, n = g.fired - flying;
+  return n > 0 ? g.onTarget / n : 0;
+}
 function fire(g) {
-  const m = muzzle(g), n = 1 + lv(g, 'barrel') + (g.buffs.triple > 0 ? 2 : 0), sp = shotSpeed(g), r = 13 * (1 + 0.25 * lv(g, 'wide')) * (g.buffs.big > 0 ? 2.1 : 1);
+  const m = muzzle(g), volley = { hit: false }, n = 1 + lv(g, 'barrel') + (g.buffs.triple > 0 ? 2 : 0), sp = shotSpeed(g), r = 13 * (1 + 0.25 * lv(g, 'wide')) * (g.buffs.big > 0 ? 2.1 : 1);
   for (let i = 0; i < n; i++) {
     const a = g.aim + (i - (n - 1) / 2) * 0.085;
-    g.shots.push({ x: m.x + Math.cos(a) * 66, y: m.y + Math.sin(a) * 66, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, t: 0 });
+    g.shots.push({ x: m.x + Math.cos(a) * 66, y: m.y + Math.sin(a) * 66, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, t: 0, volley });
   }
   g.fired++; g.cd = 0.16 / (1 + 0.18 * lv(g, 'quick'));
   if (!(g.buffs.ice > 0)) g.heat += 0.062 * Math.pow(0.78, lv(g, 'cool'));
@@ -246,6 +251,7 @@ export function step(g, dt) {
         emit(g, 'gift', { x: c.x, y: c.y, gift: c.gift }); break;
       }
     }
+    if (s.dead && !s.volley.hit) { s.volley.hit = true; g.onTarget++; } // several rings from one shot count once
     if (s.x < -60 || s.x > g.W + 60 || s.y < -80 || s.y > gy + 10) s.dead = true;
   }
   // visitors
@@ -263,7 +269,7 @@ export function step(g, dt) {
   // over?
   if (g.state === 'play') {
     if (!living(g)) { g.state = 'lost'; g.firing = false; emit(g, 'lost'); }
-    else if (!g.queue.length && !g.cans.length && !g.foes.some(f => f.state !== 'chill')) { g.state = 'won'; g.firing = false; g.bonus = living(g) * 250; g.score += g.bonus; emit(g, 'won'); }
+    else if (!g.queue.length && !g.cans.length && !g.foes.some(f => f.state !== 'chill')) { g.state = 'won'; g.firing = false; g.plantBonus = living(g) * 250; g.accuracy = Math.round(accuracy(g) * 100); g.aimBonus = g.accuracy * 20; g.bonus = g.plantBonus + g.aimBonus; g.score += g.bonus; emit(g, 'won'); }
   }
 }
 
